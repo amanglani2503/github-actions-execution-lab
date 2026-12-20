@@ -1,0 +1,62 @@
+
+name: Continue on Error Lab
+
+on:
+  workflow_dispatch:
+    inputs:
+      fail_normal:
+        description: Fail the normal job
+        type: boolean
+        default: true
+
+jobs:
+  normal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Simulate failure
+        env:
+          FAIL_NORMAL: ${{ inputs.fail_normal }}
+        run: |
+          if [ "$FAIL_NORMAL" = "true" ]; then exit 1; fi
+
+      - name: Next normal step
+        run: echo "Previous step succeeded"
+
+      - name: Failure handler
+        if: ${{ failure() }}
+        run: echo "A previous step failed"
+
+  step_level:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Simulate failure
+        id: demo
+        continue-on-error: true
+        run: exit 1
+
+      - name: Next normal step
+        run: echo "Execution continues"
+
+      - name: Failure handler
+        if: ${{ failure() }}
+        run: echo "A previous step failed"
+
+      - name: Detect tolerated failure
+        if: ${{ steps.demo.outcome == 'failure' }}
+        run: |
+          echo "Outcome: ${{ steps.demo.outcome }}"
+          echo "Conclusion: ${{ steps.demo.conclusion }}"
+
+  job_level:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Simulate failure
+        run: exit 1
+
+      - name: Next normal step
+        run: echo "Previous step succeeded"
+
+      - name: Failure handler
+        if: ${{ failure() }}
+        run: echo "A previous step failed"
