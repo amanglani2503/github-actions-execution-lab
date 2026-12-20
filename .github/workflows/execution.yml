@@ -1,0 +1,68 @@
+name: Execution Control Lab
+on:
+  workflow_dispatch:
+    inputs:
+      fail_build:
+        description: Simulate build failure
+        type: boolean
+        default: false
+      fail_test:
+        description: Simulate test failure
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install
+      - name: Build React app
+        id: build_step
+        env:
+          FAIL_BUILD: ${{ inputs.fail_build }}
+        run: |
+          if [ "$FAIL_BUILD" = "true" ]; then
+            echo "Simulating build failure"
+            exit 1
+          fi
+          npm run build
+      - name: Verify build output
+        if: ${{ success() && steps.build_step.outcome == 'success' }}
+        run: test -f dist/index.html
+      - name: Handle build job failure
+        if: ${{ failure() }}
+        run: echo "A previous step in the build job failed"
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install
+      - name: Run tests
+        env:
+          FAIL_TEST: ${{ inputs.fail_test }}
+        run: |
+          if [ "$FAIL_TEST" = "true" ]; then
+            echo "Simulating test failure"
+            exit 1
+          fi
+          npm test
+  notify:
+    runs-on: ubuntu-latest
+    needs: [build, test]
+    if: ${{ failure() && (needs.build.result == 'failure' || needs.test.result == 'failure') }}
+    steps:
+      - name: Report failed jobs
+        run: |
+          echo "Build result: ${{ needs.build.result }}"
+          echo "Test result: ${{ needs.test.result }}"
+          echo "At least one job failed"
