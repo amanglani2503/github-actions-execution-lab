@@ -1,0 +1,18 @@
+
+name: Reusable Workflow Demo
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build_with_tests:
+    uses: ./.github/workflows/reusable-build.yml
+    with:
+      node_version: '22'
+      run_tests: true
+
+  build_without_tests:
+    uses: ./.github/workflows/reusable-build.yml
+    with:
+      node_version: '24'
+      run_tests: false

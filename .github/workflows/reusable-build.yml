@@ -1,0 +1,39 @@
+
+name: Reusable React Build
+
+on:
+  workflow_call:
+    inputs:
+      node_version:
+        description: Node.js version
+        required: true
+        type: string
+
+      run_tests:
+        description: Whether to execute tests
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run tests
+        if: ${{ inputs.run_tests }}
+        run: npm test
+
+      - name: Build React application
+        run: npm run build
