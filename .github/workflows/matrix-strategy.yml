@@ -1,0 +1,52 @@
+
+name: Matrix Strategy Lab
+
+on:
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: Fail Ubuntu Node 26 experimental job
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24, 26]
+
+        exclude:
+          - os: windows-latest
+            node: 26
+
+        include:
+          - experimental: false
+
+          - os: ubuntu-latest
+            node: 26
+            experimental: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - run: npm install
+
+      - run: npm test
+
+      - run: npm run build
+
+      - name: Simulate experimental failure
+        if: ${{ inputs.simulate_failure && matrix.experimental }}
+        run: exit 1
